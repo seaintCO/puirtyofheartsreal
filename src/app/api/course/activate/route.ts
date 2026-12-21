@@ -6,6 +6,7 @@ import {
   COURSE_PRICE_CENTS,
   COURSE_PRODUCT,
   courseStripeClient,
+  courseCheckoutConfigured,
 } from "@/lib/course/annual-access";
 import { rejectUntrustedOrigin } from "@/lib/security/request";
 
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
   if (originError) return originError;
 
   const internalSecret = process.env.COURSE_ACCESS_GRANT_SECRET;
-  if (!process.env.STRIPE_SECRET_KEY || !internalSecret) {
+  if (!courseCheckoutConfigured() || !internalSecret) {
     return NextResponse.json({ error: "Course activation is not configured." }, { status: 503 });
   }
 
@@ -31,9 +32,12 @@ export async function POST(request: Request) {
     }
 
     const stripe = courseStripeClient();
-    const session = await stripe.checkout.sessions.retrieve(body.session_id);
+    const session = await stripe.checkout.sessions.retrieve(body.session_id, { expand: ["payment_intent.latest_charge"] });
+    const payment = typeof session.payment_intent === "string" ? null : session.payment_intent;
+    const charge = payment && typeof payment.latest_charge !== "string" ? payment.latest_charge : null;
 
     if (
+      !charge || charge.disputed || charge.refunded || charge.amount_refunded >= COURSE_PRICE_CENTS ||
       session.mode !== "payment" ||
       session.payment_status !== "paid" ||
       session.metadata?.access_product !== COURSE_PRODUCT ||

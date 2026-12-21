@@ -335,3 +335,11 @@
   .about-milestone-grid,.speaking-topic-grid,.about-recognition-list,.about-career{grid-template-columns:1fr}.about-speaking-card{margin:10px 17px 35px;padding:22px;align-items:flex-start;flex-direction:column}.about-speaking-card h2{font-size:25px}
   .speaking-hero{padding:58px 17px 45px;gap:30px}.speaking-hero h1{font-size:clamp(44px,13vw,63px)}.speaking-event{grid-template-columns:1fr;margin:0 17px 35px;padding:24px}.speaking-event-date{border-right:0;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:18px;flex-direction:row;gap:9px}.speaking-event-date strong{font-size:38px}.speaking-event-main h2{font-size:34px}
 }
+
+/* Consultation: keep the entire experience in the navy and gold palette. */
+html:has(.consultation-page),body:has(.consultation-page){background:#0c2432;color-scheme:dark;}
+.consultation-page{--aura-outer:#0c2432;background:#0c2432;min-height:100dvh;}
+.consultation-page .aura-form-shell{padding:10px;background:rgba(15,42,56,.72);color:white;border:1px solid rgba(204,176,116,.21);box-shadow:0 18px 52px rgba(4,17,25,.18);}
+.consultation-page .consultation-glass{background:rgba(20,49,64,.7);border:1px solid rgba(255,255,255,.09);color:white;}
+.consultation-page .consultation-glass input,.consultation-page .consultation-glass select,.consultation-page .consultation-glass textarea{color-scheme:dark;}
+.consultation-page .consultation-glass select option{background:#102a38;color:#f7f7f7;}

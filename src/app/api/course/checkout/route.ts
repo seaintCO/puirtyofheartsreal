@@ -6,6 +6,7 @@ import {
   COURSE_PRODUCT,
   annualAccessIsActive,
   courseStripeClient,
+  courseCheckoutConfigured,
   getAnnualCourseAccess,
 } from "@/lib/course/annual-access";
 import { getTrustedSiteUrl, rejectUntrustedOrigin } from "@/lib/security/request";
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
   const originError = rejectUntrustedOrigin(request);
   if (originError) return originError;
 
-  if (!process.env.STRIPE_SECRET_KEY) {
+  if (!courseCheckoutConfigured()) {
     return NextResponse.json(
       { error: "Course checkout is being connected. Please book a consultation with Susan for enrollment help." },
       { status: 503 },

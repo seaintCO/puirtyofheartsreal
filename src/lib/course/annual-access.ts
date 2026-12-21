@@ -19,6 +19,14 @@ export function courseStripeConfigured() {
   return Boolean(process.env.STRIPE_SECRET_KEY);
 }
 
+// Never accept payments unless access activation is also configured.
+export function courseCheckoutConfigured() {
+  const key = process.env.STRIPE_SECRET_KEY || "";
+  if (!process.env.COURSE_ACCESS_GRANT_SECRET || !key) return false;
+  if (process.env.VERCEL_ENV === "production") return /^(sk|rk)_live_/.test(key);
+  return /^(sk|rk)_test_/.test(key);
+}
+
 export function courseStripeClient() {
   if (!process.env.STRIPE_SECRET_KEY) throw new Error("Stripe is not configured.");
   return new Stripe(process.env.STRIPE_SECRET_KEY);

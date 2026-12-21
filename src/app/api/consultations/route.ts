@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { rejectUntrustedOrigin } from "@/lib/security/request";
+import { notifySusan } from "@/lib/consultation/notify";
+export const runtime = "nodejs";
+export const maxDuration = 30;
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -31,7 +34,7 @@ export async function POST(request: Request) {
     }
 
     const supabase = await createClient();
-    const { error } = await supabase.rpc("submit_consultation_request", {
+    const { data: requestId, error } = await supabase.rpc("submit_consultation_request", {
       p_name: name,
       p_email: email,
       p_phone: phone || null,
@@ -44,6 +47,11 @@ export async function POST(request: Request) {
     });
 
     if (error) throw error;
+    // A delivery error never discards a successfully stored inquiry or prompts a duplicate submission.
+    if (typeof requestId === "string") {
+      try { await notifySusan({id:requestId,name,email,businessName,topic,preferredDate,preferredTime}); }
+      catch { console.warn("Consultation email notification could not be sent",requestId); }
+    }
     return NextResponse.json({ submitted: true });
   } catch (error) {
     console.error("Consultation request error:", error instanceof Error ? error.message : "Unknown error");

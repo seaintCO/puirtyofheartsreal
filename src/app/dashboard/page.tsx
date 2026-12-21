@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   BookOpen,
+  CalendarDays,
   CheckCircle2,
   FolderOpen,
   MessageCircle,
@@ -13,6 +14,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { requirePaidUser } from "@/lib/auth/require-paid-user";
 import { businessLessons } from "@/data/business-course";
+import { SUSAN_BOOKING_URL } from "@/lib/booking/susan";
 
 export default async function DashboardPage() {
   const { user, profile } = await requirePaidUser();
@@ -72,6 +74,11 @@ export default async function DashboardPage() {
           Open ALMA
         </Link>
       </div>
+
+      <article className="liquid-glass-dark mt-8 flex flex-col items-start justify-between gap-4 rounded-[1.6rem] p-6 sm:flex-row sm:items-center">
+        <div className="flex items-start gap-4"><span className="rounded-full bg-[#CCB074]/15 p-3 text-[#CCB074]"><CalendarDays size={22}/></span><div><h2 className="text-xl font-semibold tracking-tight">Talk with Susan</h2><p className="mt-2 text-sm leading-6 text-white/60">Schedule a 30-minute conversation at a time that works for you.</p></div></div>
+        <a href={SUSAN_BOOKING_URL} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#CCB074] px-5 py-3 text-sm font-semibold text-[#1B3C57]">Book a call <ArrowRight size={16}/></a>
+      </article>
 
       <Link href="/dashboard/culture" className="mt-8 flex flex-col justify-between gap-5 rounded-[1.6rem] border border-[#CCB074]/25 bg-[#8AB0A9] p-6 text-[#1B3C57] sm:flex-row sm:items-center sm:p-8">
         <div><p className="text-xs font-semibold uppercase tracking-[0.18em]">New · Culture Studio</p><h2 className="mt-3 text-2xl font-semibold tracking-[-0.045em]">Plan. Reflect. Write.</h2><p className="mt-2 text-sm leading-6">Explore your Culture Calendar, Culture Insights, and Book Writing Guide.</p></div>
@@ -140,6 +147,7 @@ export default async function DashboardPage() {
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/[0.28]">Member shortcuts</p>
           <div className="mt-5 space-y-2">
             {[
+              [CalendarDays, "Talk with Susan", "/dashboard/book-susan"],
               [NotebookPen, "Open journal", "/dashboard/journal"],
               [FolderOpen, "Resource vault", "/dashboard/resources"],
               [MessageCircle, "Private community", "/dashboard/community"],

@@ -10,7 +10,7 @@ import AuraMotion from "@/components/effects/AuraMotion";
 import CourseCheckoutButton from "@/components/course/CourseCheckoutButton";
 import { businessCourse, businessLessons } from "@/data/business-course";
 import { createClient } from "@/lib/supabase/server";
-import { annualAccessIsActive, getAnnualCourseAccess } from "@/lib/course/annual-access";
+import { annualAccessIsActive, getAnnualCourseAccess, courseCheckoutConfigured } from "@/lib/course/annual-access";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -37,6 +37,7 @@ export default async function CoursePage() {
   const { data: { user } } = await supabase.auth.getUser();
   const access = user ? await getAnnualCourseAccess(supabase, user.id) : null;
   const active = annualAccessIsActive(access);
+  const checkoutAvailable = courseCheckoutConfigured();
 
   return (
     <div className="aura-page">
@@ -59,11 +60,11 @@ export default async function CoursePage() {
               {active ? (
                 <Link href="/dashboard/courses" className="course-enter-button">Enter Your Course <ArrowRight size={15}/></Link>
               ) : (
-                <CourseCheckoutButton/>
+                checkoutAvailable ? <CourseCheckoutButton/> : <Link href="/consultation" className="course-enter-button">Ask About Enrollment <ArrowRight size={15}/></Link>
               )}
               <Link href="/consultation" className="course-mentor-link">Work 1-on-1 with Susan <ArrowRight size={15}/></Link>
             </div>
-            <p className="course-small-note">Secure checkout is hosted by Stripe. Course access begins after verified payment.</p>
+            <p className="course-small-note">{active || checkoutAvailable ? "Secure checkout is hosted by Stripe. Course access begins after verified payment." : "Online checkout is temporarily unavailable. Contact Susan for enrollment assistance."}</p>
           </div>
 
           <div className="course-hero-console" data-aura-reveal>
@@ -145,7 +146,7 @@ export default async function CoursePage() {
             <h2>Buy the Educational Platform</h2>
             <p>Get the complete online business course and learning tools for 12 months.</p>
             <div className="course-path-price">$200 <small>one time</small></div>
-            {active ? <Link href="/dashboard/courses" className="course-enter-button">Enter Course <ArrowRight size={15}/></Link> : <CourseCheckoutButton compact/>}
+            {active ? <Link href="/dashboard/courses" className="course-enter-button">Enter Course <ArrowRight size={15}/></Link> : checkoutAvailable ? <CourseCheckoutButton compact/> : <Link href="/consultation" className="course-enter-button">Ask About Enrollment <ArrowRight size={15}/></Link>}
           </div>
           <div className="course-path-card course-path-mentor" data-aura-reveal>
             <span>HIGHER TOUCH</span>

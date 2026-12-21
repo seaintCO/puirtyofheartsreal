@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { LEGACY_ALMA_PRODUCT, MEMBERSHIP_PRODUCT, stripeClient } from "@/lib/membership/stripe";
 
+import { COURSE_PRODUCT, fulfillAnnualCheckout, revokeAnnualPayment } from "@/lib/course/annual-access";
+
 export const runtime = "nodejs";
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -81,6 +83,8 @@ async function handleEvent(event: Stripe.Event, stripe: Stripe, admin: Admin): P
         const id = typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
         if (!id) throw new Error("Membership Checkout has no subscription.");
         await syncSubscription(stripe, admin, id, userId);
+      } else if (product === COURSE_PRODUCT) {
+        await fulfillAnnualCheckout(stripe, session.id);
       } else if (product === "purity-course-platform") {
         // Existing one-time purchasers keep permanent course access; it does not unlock ALMA.
         if (session.mode !== "payment" || session.payment_status !== "paid") return;
@@ -114,9 +118,18 @@ async function handleEvent(event: Stripe.Event, stripe: Stripe, admin: Admin): P
     }
     case "charge.refunded":
     case "charge.dispute.created": {
-      const charge = event.data.object as Stripe.Charge;
+      const dispute = event.type === "charge.dispute.created" ? event.data.object as Stripe.Dispute : null;
+      const charge = dispute ? await stripe.charges.retrieve(typeof dispute.charge === "string" ? dispute.charge : dispute.charge.id) : event.data.object as Stripe.Charge;
       const paymentId = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
       if (paymentId) {
+        if (dispute || charge.refunded || charge.amount_refunded >= charge.amount) {
+          if (charge.metadata?.access_product === COURSE_PRODUCT) await revokeAnnualPayment(paymentId);
+          else {
+            const { data: existing, error: ledgerError } = await admin.from("annual_course_payment_ledger").select("payment_intent_id").eq("payment_intent_id", paymentId).maybeSingle();
+            if (ledgerError) throw ledgerError;
+            if (existing) await revokeAnnualPayment(paymentId);
+          }
+        }
         const { error } = await admin.from("profiles")
           .update({ paid: false, updated_at: new Date().toISOString() })
           .eq("stripe_payment_intent_id", paymentId);
@@ -124,6 +137,9 @@ async function handleEvent(event: Stripe.Event, stripe: Stripe, admin: Admin): P
       }
       return;
     }
+    case "checkout.session.async_payment_failed":
+      // No access is granted for delayed payments that fail.
+      return;
     default:
       return;
   }
